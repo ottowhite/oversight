@@ -598,6 +598,22 @@ export default function HomePage() {
                         View Paper
                       </a>
                     )}
+                    <a
+                      className="btn btn-xs btn-ghost text-accent hover:bg-accent/10"
+                      href={`https://scholar.google.com/scholar?q=${encodeURIComponent(p.title)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Scholar
+                    </a>
+                    <a
+                      className="btn btn-xs btn-ghost text-accent hover:bg-accent/10"
+                      href={`https://www.google.com/search?q=${encodeURIComponent(p.title)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Google
+                    </a>
                   </div>
                 </div>
               </div>
