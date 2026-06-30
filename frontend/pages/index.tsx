@@ -31,15 +31,8 @@ export default function HomePage() {
   const timeDays = TIME_STEPS[timeIndex];
   const [limitIndex, setLimitIndex] = useState<number>(DEFAULT_LIMIT_INDEX);
   const limit = LIMIT_STEPS[limitIndex];
-  const [efSearch, setEfSearch] = useState<number>(50);
-
-  // Exponential mapping for ef_search slider: position 0–100 maps to 10–500
-  const EF_MIN = 10;
-  const EF_MAX = 500;
-  const efToSlider = (ef: number) =>
-    Math.round((Math.log(ef / EF_MIN) / Math.log(EF_MAX / EF_MIN)) * 100);
-  const sliderToEf = (pos: number) =>
-    Math.round(EF_MIN * Math.pow(EF_MAX / EF_MIN, pos / 100));
+  // Search precision (ef_search) is fixed at 500.
+  const efSearch = 500;
   const [sources, setSources] = useState({
     arxiv: true,
     // AI conferences
@@ -355,28 +348,6 @@ export default function HomePage() {
                 <span>20</span>
                 <span>30</span>
                 <span>50</span>
-              </div>
-            </div>
-
-            <div className="form-control">
-              <label className="label">
-                <span className="label-text">Search precision (ef_search)</span>
-                <span className="label-text-alt text-primary font-medium">{efSearch}</span>
-              </label>
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={efToSlider(efSearch)}
-                onChange={(e) => setEfSearch(sliderToEf(parseInt((e.target as HTMLInputElement).value, 10)))}
-                className="range range-primary"
-              />
-              <div className="flex justify-between px-2 text-xs opacity-60">
-                <span>10</span>
-                <span>50</span>
-                <span>200</span>
-                <span>500</span>
               </div>
             </div>
 
