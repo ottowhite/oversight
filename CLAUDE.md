@@ -37,7 +37,7 @@ make oversight/sync # sync papers from ArXiv
 ### Backend (`src/oversight/`)
 - **Flask REST API** (`flask_app.py`) — routes: `/api/search`, `/api/health`, `/api/inventory`, `/api/sync`, `/api/digest`
 - **Layered data access**: `flask_app.py` → `PaperRepository.py` (business logic + embeddings) → `PaperDatabase.py` (PostgreSQL/pgvector queries)
-- **Embeddings**: Google Generative AI (Gemini) via `EmbeddingModel.py`
+- **Embeddings**: Gemini (`gemini-embedding-001`) served through OpenRouter via `EmbeddingModel.py`
 - **LLM**: OpenRouter API (Gemini-2.5-Flash) via `ResearchLLM.py` with LangChain/LangGraph
 - **Data ingestion**: `ArXivRepository.py` (ArXiv sync), `OpenReviewHarvester.py` (conference scraping)
 
@@ -62,4 +62,4 @@ The `.githooks/pre-commit` hook runs `ruff format --check src/` and `ty check sr
 
 ## Key Environment Variables
 
-See `.env.example`. Required: `GOOGLE_API_KEY` (embeddings), `OPENROUTER_API_KEY` (LLM), `DATABASE_URL` / `POSTGRES_*` (database), `NEXT_PUBLIC_BACKEND_URL` (frontend→backend proxy).
+See `.env.example`. Required: `OPENROUTER_API_KEY` (embeddings + LLM), `DATABASE_URL` / `POSTGRES_*` (database), `NEXT_PUBLIC_BACKEND_URL` (frontend→backend proxy).
