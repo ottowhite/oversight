@@ -1,12 +1,48 @@
 from __future__ import annotations
 
-from typing import Any, Generator
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from typing import Generator
+import requests
 import time
 import os
 from dotenv import load_dotenv
 from math import floor
 from .utils import chunked_iterable
+
+
+class OpenRouterEmbeddings:
+    """Embeddings via OpenRouter's OpenAI-compatible /embeddings endpoint.
+
+    OpenRouter maps ``input_type`` onto Gemini's task type (search_document ->
+    RETRIEVAL_DOCUMENT, search_query -> RETRIEVAL_QUERY). The stored corpus was
+    embedded with those task types (langchain's GoogleGenerativeAIEmbeddings
+    defaults), so they must be sent on every call or similarities drift.
+    """
+
+    url = "https://openrouter.ai/api/v1/embeddings"
+
+    def __init__(self, model: str, api_key: str) -> None:
+        self.model = model
+        self.api_key = api_key
+
+    def _embed(self, texts: list[str], input_type: str) -> list[list[float]]:
+        response = requests.post(
+            self.url,
+            headers={"Authorization": f"Bearer {self.api_key}"},
+            json={"model": self.model, "input": texts, "input_type": input_type},
+            timeout=60,
+        )
+        if not response.ok:
+            raise RuntimeError(
+                f"OpenRouter embedding failed ({response.status_code}): {response.text}"
+            )
+        data = response.json()["data"]
+        return [d["embedding"] for d in sorted(data, key=lambda d: d["index"])]
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return self._embed(texts, "search_document")
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._embed([text], "search_query")[0]
 
 
 class EmbeddingModel:
@@ -16,17 +52,12 @@ class EmbeddingModel:
         self.model_name = model_name
         self.words_per_token = 0.75  # TODO: Make this more accurate
         if model_name == "models/gemini-embedding-001":
-            assert os.getenv("GOOGLE_API_KEY") is not None, (
-                "GOOGLE_API_KEY is not set in the .env file or environment variables"
+            api_key = os.getenv("OPENROUTER_API_KEY")
+            assert api_key is not None, (
+                "OPENROUTER_API_KEY is not set in the .env file or environment variables"
             )
-            embeddings_kwargs: dict[str, Any] = {
-                "model": model_name,
-                "api_key": os.getenv("GOOGLE_API_KEY"),
-            }
-            self.model = GoogleGenerativeAIEmbeddings(**embeddings_kwargs)
+            self.model = OpenRouterEmbeddings("google/gemini-embedding-001", api_key)
 
-            # https://cloud.google.com/vertex-ai/docs/quotas#model-region-quotas
-            # NOTE: can only do 1 text per request but this handled transparently by langchain
             self.max_tokens = floor(2048 * 0.75)  # max abstract is 558 tokens
             self.max_requests_per_minute = floor(
                 100_000 * 0.75
